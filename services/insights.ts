@@ -104,6 +104,7 @@ function consistency(week: FocusDay[]): Insight | null {
   const days = week;
   const active = days.filter((d) => d.totalMs > 0).length;
   const total = days.reduce((a, d) => a + d.totalMs, 0);
+  const sessions = days.reduce((a, d) => a + d.sessionCount, 0);
   const visual = focusWeekBars(days);
   if (active === 0) {
     return {
@@ -119,7 +120,7 @@ function consistency(week: FocusDay[]): Insight | null {
   return {
     id: "consistency",
     title: `You focused on ${active} of ${days.length} days`,
-    body: `${formatUsage(total)} of deep focus this week across ${week.reduce((a, d) => a + d.sessionCount, 0)} sessions.`,
+    body: `${formatUsage(total)} of deep focus this week across ${sessions} ${sessions === 1 ? "session" : "sessions"}.`,
     recommendation:
       active >= 4 ? "Strong rhythm. Protect it by keeping the same start time." : "Pick one daily slot and repeat it to build the habit.",
     icon: "flame-outline",

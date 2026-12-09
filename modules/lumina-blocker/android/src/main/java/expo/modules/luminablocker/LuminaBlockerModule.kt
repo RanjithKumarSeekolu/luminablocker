@@ -435,6 +435,13 @@ class LuminaBlockerModule : Module() {
 
             Log.d("LuminaBlockerFocus", "Starting focus lock for ${durationMs}ms")
 
+            // No focus service in this process means any stored "active" session is a
+            // leftover (killed app, aborted start). Resuming it would ignore the chosen
+            // duration and could credit a full session that never ran.
+            if (!LuminaFocusService.isActive) {
+                FocusSessionStore.clearActiveSession(ctx)
+            }
+
             // The activity renders the lock screen, while the foreground
             // service keeps focus mode active when another app/window appears.
             LuminaFocusService.start(ctx, durationMs, headless = true)
