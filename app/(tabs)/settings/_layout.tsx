@@ -12,6 +12,10 @@ export default function FocusLayout() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen
+        name="focus-screen"
+        options={{ headerShown: false, presentation: "modal" }}
+      />
+      <Stack.Screen
         name="app-permissions"
         options={{
           headerShown: false,
