@@ -324,6 +324,7 @@ export type FocusThemeInfo = {
   bgBottom: string;
   text: string;
   accent: string;
+  preview: string; // data: URI of the wallpaper, no text
 };
 
 export function getFocusThemes(): FocusThemeInfo[] {

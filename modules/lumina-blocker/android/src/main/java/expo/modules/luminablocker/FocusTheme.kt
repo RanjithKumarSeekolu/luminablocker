@@ -14,6 +14,7 @@ data class FocusTheme(
     val track: String,      // progress bar track
     val accent: String,     // progress bar fill
     val subtitle: String,
+    val wallpaper: String = "none", // none | stars | aurora | mountains | embers | waves
 )
 
 object FocusThemes {
@@ -36,6 +37,36 @@ object FocusThemes {
             "ocean", "Ocean",
             "#06121F", "#0E3A5C", "#EAF6FF", "#8DB4CF", "#12324d", "#4FB3E8",
             "Steady as the tide.\nStay with it.",
+        ),
+        FocusTheme(
+            "dusk", "Dusk",
+            "#1A1030", "#5B2A5E", "#FFF1F5", "#C7A6C9", "#3a2250", "#FF8FB1",
+            "Day is winding down.\nFinish what matters.", "mountains",
+        ),
+        FocusTheme(
+            "nightsky", "Night Sky",
+            "#05060F", "#141A3A", "#EEF1FF", "#9AA3D6", "#1b2247", "#9DB4FF",
+            "Look up.\nThe rest can wait.", "stars",
+        ),
+        FocusTheme(
+            "aurora", "Aurora",
+            "#04141F", "#0B2E3A", "#E9FFF7", "#8FC7B5", "#0f3340", "#5CF2B8",
+            "Let the light move.\nYou stay still.", "aurora",
+        ),
+        FocusTheme(
+            "ember", "Ember",
+            "#1A0A05", "#3A1408", "#FFF3E8", "#C9A28A", "#3d1c0e", "#FF8A3D",
+            "Small sparks,\nsteady fire.", "embers",
+        ),
+        FocusTheme(
+            "lagoon", "Lagoon",
+            "#062A3A", "#0B5A63", "#E8FFFC", "#8FCFCB", "#0d4650", "#5FE0D0",
+            "Slow water.\nSlow breath.", "waves",
+        ),
+        FocusTheme(
+            "paper", "Paper",
+            "#F4EFE6", "#E8E0D0", "#2B2B2B", "#6B6B6B", "#D8CFBF", "#2B2B2B",
+            "Quiet pages.\nOne thing at a time.",
         ),
     )
 

@@ -14,10 +14,10 @@ import {
 } from "@/modules/lumina-blocker";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
+  Image,
   Linking,
   ScrollView,
   StyleSheet,
@@ -242,20 +242,24 @@ export default function SettingsScreen() {
               activeOpacity={0.8}
               onPress={() => handleThemePick(t.id)}
             >
-              <LinearGradient
-                colors={[t.bgTop, t.bgBottom]}
+              <View
                 style={[
                   styles.themeSwatch,
                   selected && { borderColor: t.accent, borderWidth: 2 },
                 ]}
               >
+                <Image
+                  source={{ uri: t.preview }}
+                  style={StyleSheet.absoluteFill}
+                  resizeMode="cover"
+                />
                 <Text style={[styles.themeSwatchTimer, { color: t.text }]}>
                   25:00
                 </Text>
                 <View
                   style={[styles.themeSwatchBar, { backgroundColor: t.accent }]}
                 />
-              </LinearGradient>
+              </View>
               <Text
                 style={[styles.themeName, selected && styles.themeNameSelected]}
               >
@@ -341,8 +345,8 @@ export default function SettingsScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  themeRow: { flexDirection: "row", gap: Spacing.md },
-  themeItem: { flex: 1, alignItems: "center" },
+  themeRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
+  themeItem: { width: "30%", flexGrow: 1, alignItems: "center", marginBottom: Spacing.sm },
   themeSwatch: {
     width: "100%",
     aspectRatio: 0.62,
@@ -351,6 +355,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
   themeSwatchTimer: { fontSize: 18, fontWeight: "300" },
   themeSwatchBar: { width: "50%", height: 3, marginTop: 10, borderRadius: 2 },

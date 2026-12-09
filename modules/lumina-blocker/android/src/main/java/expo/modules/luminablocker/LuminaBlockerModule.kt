@@ -382,6 +382,7 @@ class LuminaBlockerModule : Module() {
                     "id" to it.id, "name" to it.name,
                     "bgTop" to it.bgTop, "bgBottom" to it.bgBottom,
                     "text" to it.text, "accent" to it.accent,
+                    "preview" to FocusWallpaper.previewDataUri(it),
                 )
             }
         }

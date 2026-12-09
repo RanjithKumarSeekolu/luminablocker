@@ -172,14 +172,6 @@ class FocusLockActivity : Activity() {
                 gravity =
                     Gravity.CENTER
 
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(
-                        Color.parseColor(theme.bgTop),
-                        Color.parseColor(theme.bgBottom)
-                    )
-                )
-
                 setPadding(
                     dp(24),
                     dp(24),
@@ -385,7 +377,12 @@ class FocusLockActivity : Activity() {
             root.addView(exitHint)
         }
 
-        setContentView(root)
+        // Wallpaper layer behind the content.
+        val frame = android.widget.FrameLayout(this)
+        val fill = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        frame.addView(WallpaperView(this, theme), android.widget.FrameLayout.LayoutParams(fill, fill))
+        frame.addView(root, android.widget.FrameLayout.LayoutParams(fill, fill))
+        setContentView(frame)
 
         // ─────────────────────────────────────────
         // Start Timer
