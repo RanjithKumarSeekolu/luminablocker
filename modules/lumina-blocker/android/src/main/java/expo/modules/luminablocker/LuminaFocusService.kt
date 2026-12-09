@@ -129,7 +129,13 @@ class LuminaFocusService : Service() {
         enforcementRunnable = object : Runnable {
             override fun run() {
                 if (!isActive) return
-                if (LuminaFocusConfig.CALL_SCREEN_ACTIVE || FocusLockActivity.isVisible || !FocusLockActivity.allowRelaunch()) {
+                if (LuminaFocusConfig.callInProgress(applicationContext)) {
+                    // Release screen pinning so the call UI can appear.
+                    FocusLockActivity.releasePin()
+                    enforcementHandler.postDelayed(this, 300)
+                    return
+                }
+                if (FocusLockActivity.isVisible || !FocusLockActivity.allowRelaunch()) {
                     enforcementHandler.postDelayed(this, 800)
                     return
                 }

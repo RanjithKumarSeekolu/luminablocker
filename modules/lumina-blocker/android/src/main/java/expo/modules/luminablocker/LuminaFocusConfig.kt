@@ -27,6 +27,20 @@ object LuminaFocusConfig {
     // True while the phone's in-call screen is allowed on top of focus mode.
     @Volatile var CALL_SCREEN_ACTIVE = false
 
+    // True while the phone is ringing or on a call (and calls are allowed).
+    // Read from the audio mode so focus mode steps aside the instant a call
+    // starts, without waiting for a window event or needing a permission.
+    fun callInProgress(ctx: android.content.Context): Boolean {
+        val allowed = ctx.getSharedPreferences("LuminaPrefs", android.content.Context.MODE_PRIVATE)
+            .getBoolean("callsAllowed", true)
+        if (!allowed) return false
+        if (CALL_SCREEN_ACTIVE) return true
+        val mode = ctx.getSystemService(android.media.AudioManager::class.java)?.mode
+        return mode == android.media.AudioManager.MODE_RINGTONE ||
+            mode == android.media.AudioManager.MODE_IN_CALL ||
+            mode == android.media.AudioManager.MODE_IN_COMMUNICATION
+    }
+
     val FOCUS_DURATION_LABELS = listOf(
         "15m",
         "25m",

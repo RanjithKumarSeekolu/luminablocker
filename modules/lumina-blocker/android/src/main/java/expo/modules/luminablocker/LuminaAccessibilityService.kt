@@ -72,6 +72,10 @@ class LuminaAccessibilityService : AccessibilityService() {
             return
         }
 
+        // A call is ringing or active: do nothing, not even dismiss System UI,
+        // so the call can be seen and answered at once.
+        if (LuminaFocusConfig.callInProgress(ctx)) return
+
         // Let the in-call screen through while a call is in progress.
         if (callsAllowed(ctx) && isCallScreen(ctx, pkg, event.className?.toString() ?: "")) {
             LuminaFocusConfig.CALL_SCREEN_ACTIVE = true
@@ -95,7 +99,7 @@ class LuminaAccessibilityService : AccessibilityService() {
             handler.postDelayed({
                 if (
                     LuminaFocusService.isActive &&
-                    !LuminaFocusConfig.CALL_SCREEN_ACTIVE &&
+                    !LuminaFocusConfig.callInProgress(ctx) &&
                     !FocusLockActivity.isVisible &&
                     FocusLockActivity.allowRelaunch()
                 ) {

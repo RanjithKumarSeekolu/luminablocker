@@ -23,6 +23,15 @@ class FocusLockActivity : Activity() {
 
         private var lastRelaunchAt = 0L
 
+        @Volatile private var current: java.lang.ref.WeakReference<FocusLockActivity>? = null
+
+        // Un-pin the screen (main thread) so an incoming call can come through.
+        fun releasePin() {
+            current?.get()?.let { a ->
+                a.runOnUiThread { try { a.stopLockTask() } catch (_: Exception) {} }
+            }
+        }
+
         @Synchronized
         fun allowRelaunch(): Boolean {
             val now = System.currentTimeMillis()
@@ -120,6 +129,7 @@ class FocusLockActivity : Activity() {
         savedInstanceState: Bundle?
     ) {
         super.onCreate(savedInstanceState)
+        current = java.lang.ref.WeakReference(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
