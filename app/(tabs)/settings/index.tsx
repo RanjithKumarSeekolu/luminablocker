@@ -2,15 +2,19 @@ import { Colors, Layout, Radius, Spacing, Typography } from "@/constants/theme";
 import {
   isMindfulRemindersEnabled,
   isOverlayEnabled,
+  getFocusTheme,
+  getFocusThemes,
   isCallsAllowed,
   isVolumeExitAllowed,
   setMindfulRemindersEnabled,
   setCallsAllowed,
+  setFocusTheme,
   setIsVolumeExitAllowed,
   setOverlayEnabled,
 } from "@/modules/lumina-blocker";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -131,6 +135,8 @@ export default function SettingsScreen() {
     isOverlayEnabled(),
   );
   const [allowCalls, setAllowCalls] = useState(() => isCallsAllowed());
+  const [themes] = useState(() => getFocusThemes());
+  const [themeId, setThemeId] = useState(() => getFocusTheme());
 
   // Re-read native preferences after returning from Privacy Vault or another
   // screen that may have changed the settings.
@@ -140,6 +146,7 @@ export default function SettingsScreen() {
       setFocusModeExitButton(isVolumeExitAllowed());
       setBlockerOverlay(isOverlayEnabled());
       setAllowCalls(isCallsAllowed());
+      setThemeId(getFocusTheme());
     }, []),
   );
 
@@ -155,6 +162,11 @@ export default function SettingsScreen() {
   const handleFocusModeExitToggle = (value: boolean) => {
     setFocusModeExitButton(value);
     setIsVolumeExitAllowed(value);
+  };
+
+  const handleThemePick = (id: string) => {
+    setThemeId(id);
+    setFocusTheme(id);
   };
 
   const handleAllowCallsToggle = (value: boolean) => {
@@ -215,6 +227,44 @@ export default function SettingsScreen() {
           onValueChange={handleBlockerOverlayToggle}
         />
       </Card>
+
+      <View style={styles.sectionGap} />
+
+      {/* ── FOCUS THEME ── */}
+      <SectionLabel label="FOCUS THEME" />
+      <View style={styles.themeRow}>
+        {themes.map((t) => {
+          const selected = t.id === themeId;
+          return (
+            <TouchableOpacity
+              key={t.id}
+              style={styles.themeItem}
+              activeOpacity={0.8}
+              onPress={() => handleThemePick(t.id)}
+            >
+              <LinearGradient
+                colors={[t.bgTop, t.bgBottom]}
+                style={[
+                  styles.themeSwatch,
+                  selected && { borderColor: t.accent, borderWidth: 2 },
+                ]}
+              >
+                <Text style={[styles.themeSwatchTimer, { color: t.text }]}>
+                  25:00
+                </Text>
+                <View
+                  style={[styles.themeSwatchBar, { backgroundColor: t.accent }]}
+                />
+              </LinearGradient>
+              <Text
+                style={[styles.themeName, selected && styles.themeNameSelected]}
+              >
+                {t.name}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       <View style={styles.sectionGap} />
 
@@ -291,6 +341,22 @@ export default function SettingsScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  themeRow: { flexDirection: "row", gap: Spacing.md },
+  themeItem: { flex: 1, alignItems: "center" },
+  themeSwatch: {
+    width: "100%",
+    aspectRatio: 0.62,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  themeSwatchTimer: { fontSize: 18, fontWeight: "300" },
+  themeSwatchBar: { width: "50%", height: 3, marginTop: 10, borderRadius: 2 },
+  themeName: { marginTop: Spacing.sm, fontSize: 12, color: Colors.textMuted },
+  themeNameSelected: { color: Colors.text },
+
   container: {
     flex: 1,
     backgroundColor: Colors.background,

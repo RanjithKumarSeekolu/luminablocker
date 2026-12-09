@@ -161,6 +161,8 @@ class FocusLockActivity : Activity() {
         // Root Layout
         // ─────────────────────────────────────────
 
+        val theme = FocusThemes.current(applicationContext)
+
         val root =
             LinearLayout(this).apply {
 
@@ -170,8 +172,12 @@ class FocusLockActivity : Activity() {
                 gravity =
                     Gravity.CENTER
 
-                setBackgroundColor(
-                    Color.parseColor("#000000")
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        Color.parseColor(theme.bgTop),
+                        Color.parseColor(theme.bgBottom)
+                    )
                 )
 
                 setPadding(
@@ -199,7 +205,7 @@ class FocusLockActivity : Activity() {
                     Gravity.CENTER
 
                 setTextColor(
-                    Color.WHITE
+                    Color.parseColor(theme.text)
                 )
             }
 
@@ -222,7 +228,7 @@ class FocusLockActivity : Activity() {
                     Gravity.CENTER
 
                 setTextColor(
-                    Color.WHITE
+                    Color.parseColor(theme.text)
                 )
 
                 setPadding(
@@ -241,7 +247,7 @@ class FocusLockActivity : Activity() {
             TextView(this).apply {
 
                 text =
-                    "Stay present.\nYour device is locked."
+                    theme.subtitle
 
                 textSize =
                     14f
@@ -251,7 +257,7 @@ class FocusLockActivity : Activity() {
 
                 setTextColor(
                     Color.parseColor(
-                        "#8A8A94"
+                        theme.muted
                     )
                 )
             }
@@ -274,7 +280,7 @@ class FocusLockActivity : Activity() {
 
                 setTextColor(
                     Color.parseColor(
-                        "#8A8A94"
+                        theme.muted
                     )
                 )
 
@@ -301,7 +307,7 @@ class FocusLockActivity : Activity() {
 
                 setBackgroundColor(
                     Color.parseColor(
-                        "#1d2b24"
+                        theme.track
                     )
                 )
             }
@@ -321,7 +327,7 @@ class FocusLockActivity : Activity() {
 
                 setBackgroundColor(
                     Color.parseColor(
-                        "#8A8A94"
+                        theme.accent
                     )
                 )
             }
@@ -351,7 +357,7 @@ class FocusLockActivity : Activity() {
 
                 setTextColor(
                     Color.parseColor(
-                        "#8A8A94"
+                        theme.muted
                     )
                 )
 

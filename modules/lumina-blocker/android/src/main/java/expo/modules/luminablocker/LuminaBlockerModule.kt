@@ -376,6 +376,25 @@ class LuminaBlockerModule : Module() {
             null
         }
 
+        Function("getFocusThemes") {
+            FocusThemes.all.map {
+                mapOf(
+                    "id" to it.id, "name" to it.name,
+                    "bgTop" to it.bgTop, "bgBottom" to it.bgBottom,
+                    "text" to it.text, "accent" to it.accent,
+                )
+            }
+        }
+
+        Function("getFocusTheme") {
+            FocusThemes.current(appContext.reactContext!!).id
+        }
+
+        Function("setFocusTheme") { id: String ->
+            FocusThemes.set(appContext.reactContext!!, id)
+            null
+        }
+
         Function("isCallsAllowed") {
             prefs().getBoolean("callsAllowed", true)
         }

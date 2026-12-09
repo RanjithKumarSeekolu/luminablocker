@@ -317,6 +317,27 @@ export function setIsVolumeExitAllowed(allowed: boolean): void {
   LuminaBlocker.setIsVolumeExitAllowed(allowed);
 }
 
+export type FocusThemeInfo = {
+  id: string;
+  name: string;
+  bgTop: string;
+  bgBottom: string;
+  text: string;
+  accent: string;
+};
+
+export function getFocusThemes(): FocusThemeInfo[] {
+  return LuminaBlocker.getFocusThemes();
+}
+
+export function getFocusTheme(): string {
+  return LuminaBlocker.getFocusTheme();
+}
+
+export function setFocusTheme(id: string): void {
+  LuminaBlocker.setFocusTheme(id);
+}
+
 export function isCallsAllowed(): boolean {
   return LuminaBlocker.isCallsAllowed();
 }
