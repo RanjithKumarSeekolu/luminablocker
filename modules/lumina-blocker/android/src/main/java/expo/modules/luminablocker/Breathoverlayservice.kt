@@ -258,14 +258,14 @@ class BreathOverlayService : Service() {
             mins > 0   -> "${mins}m"
             else       -> "< 1m"
         }
-        return "Opened ${openCount}x today  ·  ${usageStr} today"
+        return "Opened ${openCount}x this hour  ·  ${usageStr} today"
     }
 
     private fun buildOverlayView(appLabel: String): FrameLayout {
 
         val root = FrameLayout(this).apply {
             setBackgroundColor(
-                Color.argb(250, 14, 20, 18)
+                Color.rgb(14, 20, 18)
             )
 
             isClickable = true
@@ -915,8 +915,10 @@ class BreathOverlayService : Service() {
                     millisUntilFinished: Long
                 ) {
 
+                    // Round up so the first tick shows the starting number
+                    // instead of one more than it.
                     val s =
-                        (millisUntilFinished / 1000L).toInt() + 1
+                        ((millisUntilFinished + 999L) / 1000L).toInt()
 
                     overlayRoot?.post {
                         countdownView?.text = "$s"

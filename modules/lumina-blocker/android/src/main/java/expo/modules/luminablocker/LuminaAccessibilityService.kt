@@ -34,6 +34,20 @@ class LuminaAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d(TAG, "✅ Service connected")
+        discardStaleSessions(applicationContext)
+    }
+
+    // Which app is in front is tracked in memory, but "session active" lives in
+    // prefs. If the service or process restarts (OEM task killers, updates,
+    // reboot) an open session is orphaned: its flag stays true so the overlay
+    // never shows for that app again, and a stale start time inflates the next
+    // session's usage. Drop that state rather than guess a duration.
+    private fun discardStaleSessions(ctx: Context) {
+        val prefs = ctx.getSharedPreferences("LuminaPrefs", Context.MODE_PRIVATE)
+        val edit = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("session_active_") }.forEach { edit.remove(it) }
+        edit.remove("allowedPackage").remove("allowedTime").putBoolean("breathScreenActive", false).apply()
+        SessionTracker.cancelPendingSession(ctx)
     }
 
     private fun callsAllowed(ctx: Context) =
@@ -140,6 +154,21 @@ class LuminaAccessibilityService : AccessibilityService() {
         // never treat those events as a new open attempt.
         if (packageName in blockedApps && BreathOverlayService.isActive()) {
             return
+        }
+
+        // The user left the blocked app (Home, Recents, another app) while the
+        // overlay was up. It would otherwise stay on top of whatever is now in
+        // front, and its Open button would mark a session active for an app
+        // that is not open, bypassing the next intervention.
+        if (BreathOverlayService.isActive() &&
+            !BreathOverlayService.isActiveFor(packageName) &&
+            packageName != ctx.packageName &&
+            className.contains("Activity")
+        ) {
+            Log.d(TAG, "📴 Left $packageName's overlay target — dismissing overlay")
+            BreathOverlayService.stop(ctx)
+            SessionTracker.cancelPendingSession(ctx)
+            prefs.edit().putBoolean("breathScreenActive", false).apply()
         }
 
         // The outgoing app can be replaced by another Activity directly (for
