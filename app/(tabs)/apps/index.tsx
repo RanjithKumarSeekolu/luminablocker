@@ -8,6 +8,7 @@ import {
   setMindfulReminder,
   setNightLock,
 } from "@/modules/lumina-blocker";
+import { recommendInterventions, type Recommendation } from "@/services/insights";
 import {
   getStore,
   refreshLuminaStore,
@@ -737,25 +738,32 @@ function AppCard({
 
 // ─── INTERVENTION CARD ────────────────────────────────────────────────────────
 function InterventionCard({
-  icon,
-  title,
-  desc,
-  iconColor,
+  rec,
+  done,
+  onPress,
 }: {
-  icon: string;
-  title: string;
-  desc: string;
-  iconColor: string;
+  rec: Recommendation;
+  done: boolean;
+  onPress: () => void;
 }) {
+  const color = rec.kind === "nightLock" ? C.green : C.accent;
   return (
     <View style={styles.interventionCard}>
-      <View
-        style={[styles.interventionIcon, { backgroundColor: iconColor + "20" }]}
-      >
-        <Ionicons name={icon as any} size={18} color={iconColor} />
+      <View style={[styles.interventionIcon, { backgroundColor: color + "20" }]}>
+        <Ionicons name={rec.icon as any} size={18} color={color} />
       </View>
-      <Text style={styles.interventionTitle}>{title}</Text>
-      <Text style={styles.interventionDesc}>{desc}</Text>
+      <Text style={styles.interventionTitle}>{rec.title}</Text>
+      <Text style={styles.interventionDesc}>{rec.desc}</Text>
+      <TouchableOpacity
+        style={[styles.interventionBtn, { borderColor: color + "55" }]}
+        activeOpacity={0.8}
+        disabled={done}
+        onPress={onPress}
+      >
+        <Text style={[styles.interventionBtnText, { color }]}>
+          {done ? "Done ✓" : rec.cta}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -799,6 +807,30 @@ export default function UsageTimingsScreen() {
   const targets = data.focusTargets as AppTarget[];
   const weeklyUsageMap = data.weeklyUsageMap;
   const focusData = data.weeklyFocusData ?? [];
+
+  // Suggestions come from today's usage and each app's current settings.
+  const [appliedRecs, setAppliedRecs] = useState<string[]>([]);
+  const recs = React.useMemo(
+    () =>
+      recommendInterventions(targets, focusData, (pkg) => {
+        try {
+          return getAppSettings(pkg);
+        } catch {
+          return null;
+        }
+      }),
+    [data],
+  );
+  const applyRec = (rec: Recommendation) => {
+    try {
+      if (rec.kind === "nightLock") setNightLock(rec.packageName!, true);
+      else if (rec.kind === "deep") setAppIntensity(rec.packageName!, 2);
+      else router.push("/focus");
+    } catch {
+      return; // older native build without per-app settings
+    }
+    if (rec.kind !== "focus") setAppliedRecs((a) => [...a, rec.id]);
+  };
 
   const filters = ["All Apps", ...targets.map((t) => t.appName)];
   const activeTarget = targets.find((t) => t.appName === activeFilter);
@@ -956,7 +988,8 @@ export default function UsageTimingsScreen() {
           <View style={styles.appsList}>
             {targets.map((target) => (
               <AppCard
-                key={target.packageName}
+                // Remount after a recommendation changes a setting so the card re-reads it.
+                key={`${target.packageName}-${appliedRecs.length}`}
                 target={target}
                 weeklyData={weeklyUsageMap[target.packageName] ?? []}
                 onRemove={handleRemove}
@@ -965,26 +998,31 @@ export default function UsageTimingsScreen() {
           </View>
         )}
 
-        {/* Recommended Interventions */}
+        {/* Recommended Interventions: driven by today's usage */}
         <Text
           style={[styles.sectionTitle, { marginTop: 28, marginBottom: 16 }]}
         >
           Recommended Interventions
         </Text>
-        <View style={styles.interventionRow}>
-          <InterventionCard
-            icon="moon"
-            title="Sleep Shield"
-            desc="Block entertainment apps after 11:00 PM."
-            iconColor={C.green}
-          />
-          <InterventionCard
-            icon="timer-outline"
-            title="5-Min Pause"
-            desc="Mandatory breathing exercise after 20 mins."
-            iconColor={C.accent}
-          />
-        </View>
+        {recs.length > 0 ? (
+          <View style={styles.interventionRow}>
+            {recs.map((rec) => (
+              <InterventionCard
+                key={rec.id}
+                rec={rec}
+                done={appliedRecs.includes(rec.id)}
+                onPress={() => applyRec(rec)}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.interventionEmpty}>
+            <Ionicons name="checkmark-circle-outline" size={20} color={C.green} />
+            <Text style={styles.interventionEmptyText}>
+              No suggestions right now. Your usage looks balanced.
+            </Text>
+          </View>
+        )}
 
         <View style={{ height: 120 }} />
       </Animated.ScrollView>
@@ -1320,6 +1358,26 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   interventionDesc: { fontSize: 12, color: C.textSecondary, lineHeight: 17 },
+  interventionEmpty: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: C.surface,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  interventionEmptyText: { flex: 1, fontSize: 13, color: C.textSecondary, lineHeight: 18 },
+  interventionBtn: {
+    marginTop: 12,
+    alignSelf: "flex-start",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  interventionBtnText: { fontSize: 12, fontWeight: "700" },
   focusDayLabels: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -179,3 +179,76 @@ export function generateInsights(
   }
   return list.slice(0, 4);
 }
+
+// ── Recommended interventions (Apps tab) ─────────────────────────────────────
+// Each one maps to a real control: Night Lock, per-app intensity, or a focus session.
+
+export type Recommendation = {
+  id: string;
+  kind: "nightLock" | "deep" | "focus";
+  title: string;
+  desc: string;
+  cta: string;
+  icon: string;
+  packageName?: string;
+};
+
+type AppSettingsLookup = (pkg: string) => { intensity: number; nightLock: boolean } | null;
+
+export function recommendInterventions(
+  targets: AppFocusData[],
+  weeklyFocus: FocusDay[],
+  settingsOf: AppSettingsLookup,
+): Recommendation[] {
+  const total = targets.reduce((a, t) => a + t.usageMs, 0);
+  if (total < MIN_PATTERN_MS) return [];
+  const out: Recommendation[] = [];
+
+  // 1. Heavy late-night use on an app that has no Night Lock.
+  const night = [...targets]
+    .filter((t) => t.usageBreakdown.night >= MIN_PATTERN_MS && t.usageBreakdown.night / t.usageMs >= 0.3)
+    .filter((t) => settingsOf(t.packageName)?.nightLock === false)
+    .sort((a, b) => b.usageBreakdown.night - a.usageBreakdown.night)[0];
+  if (night) {
+    out.push({
+      id: `night-${night.packageName}`,
+      kind: "nightLock",
+      title: `Night Lock for ${night.appName}`,
+      desc: `${formatUsage(night.usageBreakdown.night)} of ${night.appName} today came late at night. Night Lock adds a pause after 11 PM.`,
+      cta: "Turn on",
+      icon: "moon",
+      packageName: night.packageName,
+    });
+  }
+
+  // 2. One app takes most of the time and isn't on Deep yet.
+  const top = [...targets].sort((a, b) => b.usageMs - a.usageMs)[0];
+  if (top && top.usageMs >= 2 * MIN_PATTERN_MS && top.usageMs / total >= 0.5) {
+    const s = settingsOf(top.packageName);
+    if (s && s.intensity < 2) {
+      out.push({
+        id: `deep-${top.packageName}`,
+        kind: "deep",
+        title: `Go deeper on ${top.appName}`,
+        desc: `${pct(top.usageMs, total)}% of your focus-target time today. Deep intensity makes each open count.`,
+        cta: "Set to Deep",
+        icon: "layers-outline",
+        packageName: top.packageName,
+      });
+    }
+  }
+
+  // 3. Meaningful use today and no focus session all week.
+  if (total >= 2 * MIN_PATTERN_MS && !weeklyFocus.some((d) => d.totalMs > 0)) {
+    out.push({
+      id: "focus-start",
+      kind: "focus",
+      title: "Start a focus session",
+      desc: `${formatUsage(total)} on focus targets today and no focus sessions this week.`,
+      cta: "Start",
+      icon: "timer-outline",
+    });
+  }
+
+  return out.slice(0, 2);
+}
