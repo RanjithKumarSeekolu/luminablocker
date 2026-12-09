@@ -390,7 +390,7 @@ export function getTodayFocusMs(): number {
   return LuminaBlocker.getTodayFocusMs();
 }
 
-/** Last 7 days of focus data — index 0 = today, index 6 = 6 days ago */
+/** Last 7 days of focus data — oldest first, last entry = today */
 export function getWeeklyFocusData(): WeeklyFocusDay[] {
   return LuminaBlocker.getWeeklyFocusData();
 }

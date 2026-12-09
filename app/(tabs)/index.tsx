@@ -4,7 +4,8 @@ import {
   DailySnapshot,
   isFocusModeActive,
 } from "@/modules/lumina-blocker";
-import { fetchAiInsights, type AiInsight } from "@/services/aiInsights";
+import { InsightVisual } from "@/components/InsightVisual";
+import { focusWeekBars, generateInsights, type Insight } from "@/services/insights";
 import { getStore, refreshLuminaStore, subscribe } from "@/store/luminaStore";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -41,51 +42,50 @@ export type AppFocusData = {
 const AI_TONE_COLORS = {
   primary: Colors.primary,
   success: Colors.success,
-  warning: Colors.danger,
 } as const;
 
 function GrowthInsightCard({
   insight,
-  loading,
-  error,
   onPress,
 }: {
-  insight?: AiInsight;
-  loading: boolean;
-  error: boolean;
+  insight?: Insight;
   onPress: () => void;
 }) {
-  if (!insight && !loading && !error) return null;
+  if (!insight) return null;
+  const tone = AI_TONE_COLORS[insight.tone];
 
   return (
     <TouchableOpacity
       style={styles.growthInsightCard}
       activeOpacity={0.82}
       onPress={onPress}
-      disabled={!insight}
     >
-      <View style={styles.growthInsightAccent} />
+      <View style={[styles.growthInsightAccent, { backgroundColor: tone }]} />
       <View style={styles.growthInsightContent}>
         <View style={styles.growthInsightHeader}>
           <View style={styles.growthInsightLabelRow}>
-            <Ionicons name="sparkles" size={17} color={Colors.success} />
-            <Text style={styles.growthInsightLabel}>GROWTH INSIGHT</Text>
+            <Ionicons name={insight.icon as any} size={17} color={tone} />
+            <Text style={[styles.growthInsightLabel, { color: tone }]}>
+              GROWTH INSIGHT
+            </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
         </View>
-        <Text style={styles.growthInsightText}>
-          {loading
-            ? "Analyzing your recent usage pattern..."
-            : insight?.body ??
-              "Insights are temporarily unavailable. We’ll try again when your usage refreshes."
-          }
-        </Text>
-        {insight && (
-          <Text style={styles.growthInsightAction}>See more  →</Text>
+        <View style={styles.insightStatRow}>
+          {insight.stat && (
+            <Text style={[styles.insightStat, { color: tone }]}>
+              {insight.stat.value}
+            </Text>
+          )}
+          <Text style={styles.insightHeadline}>{insight.title}</Text>
+        </View>
+        <Text style={styles.growthInsightText}>{insight.body}</Text>
+        {insight.visual && (
+          <View style={styles.insightVisualBox}>
+            <InsightVisual visual={insight.visual} color={tone} compact />
+          </View>
         )}
-        {!insight && error && (
-          <Text style={styles.growthInsightAction}>AI unavailable</Text>
-        )}
+        <Text style={styles.growthInsightAction}>See more  →</Text>
       </View>
     </TouchableOpacity>
   );
@@ -99,7 +99,7 @@ function InsightsModal({
   onClose,
 }: {
   visible: boolean;
-  insights: AiInsight[];
+  insights: Insight[];
   targets: AppFocusData[];
   weeklyFocusData: { date: string; totalMs: number; sessionCount: number }[];
   onClose: () => void;
@@ -138,16 +138,50 @@ function InsightsModal({
             {insights[0] && (
               <View style={styles.featuredCard}>
                 <View style={styles.featuredTopRow}>
-                  <Text style={styles.featuredLabel}>FEATURED ANALYSIS</Text>
+                  <Text
+                    style={[
+                      styles.featuredLabel,
+                      { color: AI_TONE_COLORS[insights[0].tone] },
+                    ]}
+                  >
+                    FEATURED ANALYSIS
+                  </Text>
                   <Ionicons
                     name={insights[0].icon as any}
                     size={27}
-                    color={Colors.success}
+                    color={AI_TONE_COLORS[insights[0].tone]}
                   />
                 </View>
+                {insights[0].stat && (
+                  <Text
+                    style={[
+                      styles.featuredStat,
+                      { color: AI_TONE_COLORS[insights[0].tone] },
+                    ]}
+                  >
+                    {insights[0].stat.value}
+                    <Text style={styles.featuredStatLabel}>
+                      {"  "}
+                      {insights[0].stat.label}
+                    </Text>
+                  </Text>
+                )}
                 <Text style={styles.featuredTitle}>{insights[0].title}</Text>
                 <Text style={styles.featuredBody}>{insights[0].body}</Text>
-                <Text style={styles.featuredRecommendation}>
+                {insights[0].visual && (
+                  <View style={styles.featuredVisual}>
+                    <InsightVisual
+                      visual={insights[0].visual}
+                      color={AI_TONE_COLORS[insights[0].tone]}
+                    />
+                  </View>
+                )}
+                <Text
+                  style={[
+                    styles.featuredRecommendation,
+                    { color: AI_TONE_COLORS[insights[0].tone] },
+                  ]}
+                >
                   →  {insights[0].recommendation}
                 </Text>
               </View>
@@ -163,19 +197,10 @@ function InsightsModal({
               </Text>
               <Text style={styles.volumeCaption}>{weeklySessions} focus sessions</Text>
               <View style={styles.volumeBars}>
-                {weeklyFocusData.map((day) => {
-                  const max = Math.max(...weeklyFocusData.map((item) => item.totalMs), 1);
-                  return (
-                    <View key={day.date} style={styles.volumeBarTrack}>
-                      <View
-                        style={[
-                          styles.volumeBar,
-                          { height: Math.max((day.totalMs / max) * 52, day.totalMs > 0 ? 5 : 2) },
-                        ]}
-                      />
-                    </View>
-                  );
-                })}
+                <InsightVisual
+                  visual={focusWeekBars(weeklyFocusData)}
+                  color={Colors.primary}
+                />
               </View>
             </View>
 
@@ -207,7 +232,7 @@ function InsightsModal({
             </View>
 
             <View style={styles.modalSectionHeader}>
-              <Text style={styles.modalSectionTitle}>MINDFUL PATHS</Text>
+              <Text style={styles.modalSectionTitle}>MORE PATTERNS</Text>
               <Text style={styles.modalSectionMeta}>Try next</Text>
             </View>
             {insights.slice(1).map((insight) => {
@@ -217,7 +242,15 @@ function InsightsModal({
                   <Ionicons name={insight.icon as any} size={20} color={tone} />
                   <View style={styles.pathContent}>
                     <Text style={styles.pathTitle}>{insight.title}</Text>
-                    <Text style={styles.pathBody}>{insight.recommendation}</Text>
+                    <Text style={styles.pathBody}>{insight.body}</Text>
+                    {insight.visual && (
+                      <View style={styles.pathVisual}>
+                        <InsightVisual visual={insight.visual} color={tone} />
+                      </View>
+                    )}
+                    <Text style={[styles.pathRecommendation, { color: tone }]}>
+                      →  {insight.recommendation}
+                    </Text>
                   </View>
                 </View>
               );
@@ -440,9 +473,7 @@ function getReflectSubtitle({
 
 export default function Reflect() {
   const [data, setData] = useState(getStore());
-  const [aiInsights, setAiInsights] = useState<AiInsight[]>([]);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState(false);
+  const [aiInsights, setAiInsights] = useState<Insight[]>([]);
   const [showInsightsModal, setShowInsightsModal] = useState(false);
   const aiRequestId = useRef(0);
 
@@ -454,42 +485,19 @@ export default function Reflect() {
       const next = { ...getStore() };
       setData(next);
 
-      if (next.focusTargets.length === 0) {
-        // Keep the last valid insight during a transient native refresh. A
-        // later refresh can restore targets without making the card flicker.
-        setAiError(false);
-        setAiLoading(false);
-        return;
-      }
+      // Keep the last valid insight during a transient native refresh with no
+      // targets, so the card doesn't flicker.
+      if (next.focusTargets.length === 0) return;
 
-      setAiLoading(true);
-      setAiError(false);
-      try {
-        const insights = await fetchAiInsights(
+      setAiInsights(
+        generateInsights(
           next.focusTargets,
           next.weeklyUsageMap,
-        );
-        if (requestId !== aiRequestId.current) return;
-        // Some hosted/free models can return an empty array. Never replace a
-        // useful card with an empty result from a later refresh.
-        if (insights.length > 0) {
-          setAiInsights(insights);
-        }
-      } catch {
-        if (requestId === aiRequestId.current) {
-          setAiError(true);
-        }
-      } finally {
-        if (requestId === aiRequestId.current) {
-          setAiLoading(false);
-        }
-      }
+          next.weeklyFocusData,
+        ),
+      );
     } catch {
       // Native permission/state changes should not break the Reflect screen.
-      if (requestId === aiRequestId.current) {
-        setAiLoading(false);
-        setAiError(true);
-      }
     }
   }, []);
 
@@ -554,8 +562,6 @@ export default function Reflect() {
 
         <GrowthInsightCard
           insight={aiInsights[0]}
-          loading={aiLoading}
-          error={aiError}
           onPress={() => setShowInsightsModal(true)}
         />
         <TimeDistribution snapshot={data.snapshot} />
@@ -650,6 +656,26 @@ const styles = StyleSheet.create({
     color: Colors.success,
     letterSpacing: 1.5,
   },
+  insightStatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  insightStat: {
+    fontSize: 30,
+    fontWeight: "700",
+    letterSpacing: -1,
+  },
+  insightHeadline: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "700",
+    color: Colors.text,
+  },
+  insightVisualBox: {
+    marginTop: Spacing.lg,
+  },
   growthInsightText: {
     ...Typography.body,
     color: Colors.text,
@@ -717,6 +743,21 @@ const styles = StyleSheet.create({
     letterSpacing: 1.3,
     color: Colors.success,
   },
+  featuredStat: {
+    fontSize: 40,
+    fontWeight: "700",
+    letterSpacing: -1,
+    marginBottom: Spacing.xs,
+  },
+  featuredStatLabel: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: Colors.textMuted,
+    letterSpacing: 0,
+  },
+  featuredVisual: {
+    marginTop: Spacing.lg,
+  },
   featuredTitle: {
     ...Typography.heading,
     color: Colors.text,
@@ -768,24 +809,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   volumeBars: {
-    height: 66,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: Spacing.sm,
     marginTop: Spacing.lg,
-  },
-  volumeBarTrack: {
-    flex: 1,
-    height: 58,
-    justifyContent: "flex-end",
-    backgroundColor: Colors.surfaceSecondary,
-    borderRadius: Radius.sm,
-    overflow: "hidden",
-  },
-  volumeBar: {
-    width: "100%",
-    backgroundColor: Colors.primary,
-    borderRadius: Radius.sm,
   },
   patternCard: {
     backgroundColor: Colors.surface,
@@ -859,6 +883,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: Colors.text,
     marginBottom: Spacing.xs,
+  },
+  pathVisual: {
+    marginTop: Spacing.md,
+  },
+  pathRecommendation: {
+    fontSize: 13,
+    fontWeight: "700",
+    marginTop: Spacing.md,
   },
   pathBody: {
     ...Typography.body,

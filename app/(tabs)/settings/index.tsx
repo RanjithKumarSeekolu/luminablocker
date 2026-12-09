@@ -50,10 +50,14 @@ const FONTS = [
   { id: "mono", label: "Mono" },
 ];
 
-const FOCUS_SWITCHES: { key: FocusOptionKey; label: string }[] = [
-  { key: "showTitle", label: "Show “Focus Mode” title" },
-  { key: "showClock", label: "Show clock" },
-  { key: "showExitHint", label: "Show exit hint" },
+const FOCUS_SWITCHES: { key: FocusOptionKey; label: string; hint: string }[] = [
+  { key: "showTitle", label: "Show “Focus Mode” title", hint: "The heading above the timer." },
+  { key: "showClock", label: "Show clock", hint: "The current time above the timer." },
+  {
+    key: "showExitHint",
+    label: "Show exit hint",
+    hint: "The hold-to-exit text and bar. Holding volume down still exits.",
+  },
 ];
 
 const TIMER_STYLES: { id: FocusTimerStyle; label: string }[] = [
@@ -378,13 +382,16 @@ export default function SettingsScreen() {
 
       <SectionLabel label="ON THE SCREEN" />
       <Card>
-        {FOCUS_SWITCHES.map((s) => (
-          <ToggleRow
-            key={s.key}
-            title={s.label}
-            value={focusOpts[s.key] === "1"}
-            onValueChange={(v) => handleFocusOption(s.key, v ? "1" : "0")}
-          />
+        {FOCUS_SWITCHES.map((s, i) => (
+          <React.Fragment key={s.key}>
+            {i > 0 && <View style={styles.cardDivider} />}
+            <ToggleRow
+              title={s.label}
+              subtitle={s.hint}
+              value={focusOpts[s.key] === "1"}
+              onValueChange={(v) => handleFocusOption(s.key, v ? "1" : "0")}
+            />
+          </React.Fragment>
         ))}
       </Card>
 
