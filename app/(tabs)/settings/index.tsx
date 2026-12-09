@@ -2,13 +2,18 @@ import { Colors, Layout, Radius, Spacing, Typography } from "@/constants/theme";
 import {
   isMindfulRemindersEnabled,
   isOverlayEnabled,
+  getFocusQuotes,
   getFocusTheme,
+  getFocusTimerStyle,
+  type FocusTimerStyle,
   getFocusThemes,
   isCallsAllowed,
   isVolumeExitAllowed,
   setMindfulRemindersEnabled,
   setCallsAllowed,
+  setFocusQuotes,
   setFocusTheme,
+  setFocusTimerStyle,
   setIsVolumeExitAllowed,
   setOverlayEnabled,
 } from "@/modules/lumina-blocker";
@@ -23,9 +28,17 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+
+const TIMER_STYLES: { id: FocusTimerStyle; label: string }[] = [
+  { id: "digits", label: "Digits" },
+  { id: "ring", label: "Ring" },
+  { id: "line", label: "Line" },
+  { id: "minimal", label: "Minimal" },
+];
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
@@ -137,6 +150,10 @@ export default function SettingsScreen() {
   const [allowCalls, setAllowCalls] = useState(() => isCallsAllowed());
   const [themes] = useState(() => getFocusThemes());
   const [themeId, setThemeId] = useState(() => getFocusTheme());
+  const [timerStyle, setTimerStyle] = useState<FocusTimerStyle>(() =>
+    getFocusTimerStyle(),
+  );
+  const [quotes, setQuotes] = useState(() => getFocusQuotes());
 
   // Re-read native preferences after returning from Privacy Vault or another
   // screen that may have changed the settings.
@@ -147,6 +164,8 @@ export default function SettingsScreen() {
       setBlockerOverlay(isOverlayEnabled());
       setAllowCalls(isCallsAllowed());
       setThemeId(getFocusTheme());
+      setTimerStyle(getFocusTimerStyle());
+      setQuotes(getFocusQuotes());
     }, []),
   );
 
@@ -167,6 +186,11 @@ export default function SettingsScreen() {
   const handleThemePick = (id: string) => {
     setThemeId(id);
     setFocusTheme(id);
+  };
+
+  const handleTimerStylePick = (s: FocusTimerStyle) => {
+    setTimerStyle(s);
+    setFocusTimerStyle(s);
   };
 
   const handleAllowCallsToggle = (value: boolean) => {
@@ -272,6 +296,51 @@ export default function SettingsScreen() {
 
       <View style={styles.sectionGap} />
 
+      {/* ── FOCUS SCREEN ── */}
+      <SectionLabel label="TIMER STYLE" />
+      <View style={styles.chipRow}>
+        {TIMER_STYLES.map((s) => (
+          <TouchableOpacity
+            key={s.id}
+            style={[styles.chip, timerStyle === s.id && styles.chipSelected]}
+            activeOpacity={0.8}
+            onPress={() => handleTimerStylePick(s.id)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                timerStyle === s.id && styles.chipTextSelected,
+              ]}
+            >
+              {s.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.sectionGap} />
+
+      <SectionLabel label="CUSTOM QUOTES" />
+      <Card>
+        <TextInput
+          style={styles.quotesInput}
+          value={quotes}
+          onChangeText={(t) => {
+            setQuotes(t);
+            setFocusQuotes(t); // saved as you type; no separate Save step
+          }}
+          multiline
+          placeholder={"One quote per line.\nLeave empty to use the theme's own."}
+          placeholderTextColor={Colors.textMuted}
+          maxLength={2400}
+        />
+        <Text style={styles.quotesHint}>
+          Shown on the focus screen, changing every 2 minutes.
+        </Text>
+      </Card>
+
+      <View style={styles.sectionGap} />
+
       {/* ── PRIVACY ── */}
       <SectionLabel label="PRIVACY" />
       <Card style={styles.navCard}>
@@ -345,6 +414,31 @@ export default function SettingsScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  chip: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.surfaceSecondary },
+  chipText: { color: Colors.textMuted, fontSize: 14 },
+  chipTextSelected: { color: Colors.text },
+  quotesInput: {
+    minHeight: 96,
+    padding: Spacing.lg,
+    color: Colors.text,
+    fontSize: 15,
+    textAlignVertical: "top",
+  },
+  quotesHint: {
+    color: Colors.textMuted,
+    fontSize: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.lg,
+  },
   themeRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
   themeItem: { width: "30%", flexGrow: 1, alignItems: "center", marginBottom: Spacing.sm },
   themeSwatch: {

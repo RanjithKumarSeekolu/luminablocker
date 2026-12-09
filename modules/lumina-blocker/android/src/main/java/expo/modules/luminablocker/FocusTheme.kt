@@ -17,6 +17,32 @@ data class FocusTheme(
     val wallpaper: String = "none", // none | stars | aurora | mountains | embers | waves
 )
 
+// Look settings that apply to every theme: timer style and the user's quotes.
+object FocusLook {
+    val TIMER_STYLES = listOf("digits", "ring", "line", "minimal")
+    private const val STYLE_KEY = "focusTimerStyle"
+    private const val QUOTES_KEY = "focusQuotes"
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("LuminaPrefs", Context.MODE_PRIVATE)
+
+    fun timerStyle(ctx: Context): String =
+        prefs(ctx).getString(STYLE_KEY, "digits").takeIf { it in TIMER_STYLES } ?: "digits"
+
+    fun setTimerStyle(ctx: Context, style: String) {
+        prefs(ctx).edit().putString(STYLE_KEY, if (style in TIMER_STYLES) style else "digits").apply()
+    }
+
+    // One quote per line, trimmed, capped so a paste can't break the layout.
+    fun quotesText(ctx: Context): String = prefs(ctx).getString(QUOTES_KEY, "") ?: ""
+
+    fun quotes(ctx: Context): List<String> =
+        quotesText(ctx).lines().map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun setQuotes(ctx: Context, text: String) {
+        val clean = text.lines().map { it.trim().take(120) }.filter { it.isNotEmpty() }.take(20)
+        prefs(ctx).edit().putString(QUOTES_KEY, clean.joinToString("\n")).apply()
+    }
+}
+
 object FocusThemes {
     const val DEFAULT_ID = "midnight"
     private const val PREF_KEY = "focusTheme"

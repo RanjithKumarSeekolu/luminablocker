@@ -387,6 +387,15 @@ class LuminaBlockerModule : Module() {
             }
         }
 
+        Function("getFocusTimerStyle") { FocusLook.timerStyle(appContext.reactContext!!) }
+        Function("setFocusTimerStyle") { style: String ->
+            FocusLook.setTimerStyle(appContext.reactContext!!, style); null
+        }
+        Function("getFocusQuotes") { FocusLook.quotesText(appContext.reactContext!!) }
+        Function("setFocusQuotes") { text: String ->
+            FocusLook.setQuotes(appContext.reactContext!!, text); null
+        }
+
         Function("getFocusTheme") {
             FocusThemes.current(appContext.reactContext!!).id
         }

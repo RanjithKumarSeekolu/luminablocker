@@ -331,6 +331,25 @@ export function getFocusThemes(): FocusThemeInfo[] {
   return LuminaBlocker.getFocusThemes();
 }
 
+export type FocusTimerStyle = "digits" | "ring" | "line" | "minimal";
+
+export function getFocusTimerStyle(): FocusTimerStyle {
+  return LuminaBlocker.getFocusTimerStyle();
+}
+
+export function setFocusTimerStyle(style: FocusTimerStyle): void {
+  LuminaBlocker.setFocusTimerStyle(style);
+}
+
+// One quote per line. Empty means "use the theme's own line".
+export function getFocusQuotes(): string {
+  return LuminaBlocker.getFocusQuotes();
+}
+
+export function setFocusQuotes(text: string): void {
+  LuminaBlocker.setFocusQuotes(text);
+}
+
 export function getFocusTheme(): string {
   return LuminaBlocker.getFocusTheme();
 }

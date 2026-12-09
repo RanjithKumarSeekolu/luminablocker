@@ -56,6 +56,7 @@ class FocusLockActivity : Activity() {
     // ─────────────────────────────────────────────
 
     private lateinit var timerView: TextView
+    private var timerProgress: TimerProgressView? = null
 
     private lateinit var subtitleView: TextView
 
@@ -109,6 +110,7 @@ class FocusLockActivity : Activity() {
                         mins,
                         secs
                     )
+                updateLookState(remainingMs)
 
                 if (remainingMs <= 0L) {
                     finalizeSession(true)
@@ -205,6 +207,8 @@ class FocusLockActivity : Activity() {
         // Timer
         // ─────────────────────────────────────────
 
+        val timerStyle = FocusLook.timerStyle(applicationContext)
+
         timerView =
             TextView(this).apply {
 
@@ -214,7 +218,11 @@ class FocusLockActivity : Activity() {
                     )
 
                 textSize =
-                    72f
+                    when (timerStyle) {
+                        "ring" -> 56f
+                        "minimal" -> 44f
+                        else -> 72f
+                    }
 
                 gravity =
                     Gravity.CENTER
@@ -223,12 +231,20 @@ class FocusLockActivity : Activity() {
                     Color.parseColor(theme.text)
                 )
 
-                setPadding(
-                    0,
-                    dp(24),
-                    0,
-                    dp(12)
-                )
+                if (timerStyle == "minimal") {
+                    typeface = android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
+                }
+
+                if (timerStyle == "ring") {
+                    setPadding(0, 0, 0, 0)
+                } else {
+                    setPadding(
+                        0,
+                        dp(24),
+                        0,
+                        dp(12)
+                    )
+                }
             }
 
         // ─────────────────────────────────────────
@@ -239,7 +255,7 @@ class FocusLockActivity : Activity() {
             TextView(this).apply {
 
                 text =
-                    theme.subtitle
+                    currentQuote()
 
                 textSize =
                     14f
@@ -367,7 +383,29 @@ class FocusLockActivity : Activity() {
 
         root.addView(title)
 
-        root.addView(timerView)
+        when (timerStyle) {
+            "ring" -> {
+                val box = android.widget.FrameLayout(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(260), dp(260))
+                }
+                timerProgress = TimerProgressView(this, "ring", theme.accent, theme.track)
+                val matchAll = android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                box.addView(timerProgress, matchAll)
+                box.addView(timerView, android.widget.FrameLayout.LayoutParams(matchAll))
+                root.addView(box)
+            }
+            "line" -> {
+                root.addView(timerView)
+                timerProgress = TimerProgressView(this, "line", theme.accent, theme.track).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(220), dp(4)).apply { bottomMargin = dp(12) }
+                }
+                root.addView(timerProgress)
+            }
+            else -> root.addView(timerView)
+        }
 
         root.addView(subtitleView)
 
@@ -411,6 +449,7 @@ class FocusLockActivity : Activity() {
             formatSeconds(
                 remainingSeconds
             )
+        updateLookState(totalSessionDurationMs - elapsedSessionMs())
         timerHandler.post(
             timerRunnable
         )
@@ -546,8 +585,7 @@ class FocusLockActivity : Activity() {
         holdSeconds =
             0
 
-        subtitleView.text =
-            "Stay present.\nYour device is locked."
+        subtitleView.text = currentQuote()
 
         holdProgressText.text =
             "Hold volume down to exit"
@@ -740,6 +778,24 @@ class FocusLockActivity : Activity() {
     // ─────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────
+
+    // The user's quotes rotate every PHRASE_ROTATION_INTERVAL_MS; with none set,
+    // the theme's own line is shown.
+    private fun currentQuote(): String {
+        val quotes = FocusLook.quotes(applicationContext)
+        if (quotes.isEmpty()) return FocusThemes.current(applicationContext).subtitle
+        val i = (elapsedSessionMs() / LuminaFocusConfig.PHRASE_ROTATION_INTERVAL_MS).toInt()
+        return quotes[i % quotes.size]
+    }
+
+    private fun updateLookState(remainingMs: Long) {
+        timerProgress?.fraction = remainingMs.coerceAtLeast(0L).toFloat() /
+            totalSessionDurationMs.coerceAtLeast(1L)
+        if (!isHoldingVolume) {
+            val q = currentQuote()
+            if (subtitleView.text.toString() != q) subtitleView.text = q
+        }
+    }
 
     private fun formatSeconds(
         totalSeconds: Int
