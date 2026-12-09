@@ -23,11 +23,14 @@ type FocusDay = { date: string; totalMs: number; sessionCount: number };
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SLOTS = [
-  { key: "early", name: "Early hours", tip: "Open a focus session before you check these apps first thing." },
-  { key: "work", name: "Work hours", tip: "Schedule a focus block during the day so these apps wait." },
-  { key: "evening", name: "Evening", tip: "Try a focus block right after dinner to protect your evening." },
-  { key: "night", name: "Late night", tip: "Keep these apps out of reach 30 minutes before bed." },
+  { key: "early", short: "Early", title: "Early hours are", when: "early hours", tip: "Open a focus session before you check these apps first thing." },
+  { key: "work", short: "Work", title: "Work hours are", when: "work hours", tip: "Schedule a focus block during the day so these apps wait." },
+  { key: "evening", short: "Evening", title: "Evenings are", when: "the evening", tip: "Try a focus block right after dinner to protect your evening." },
+  { key: "night", short: "Night", title: "Late nights are", when: "late night", tip: "Keep these apps out of reach 30 minutes before bed." },
 ] as const;
+
+// Below this, "your heaviest window" is noise, not a pattern.
+const MIN_PATTERN_MS = 10 * 60 * 1000;
 
 const pct = (part: number, whole: number) => Math.round((part / Math.max(whole, 1)) * 100);
 
@@ -38,17 +41,17 @@ function peakSlot(targets: AppFocusData[], total: number): Insight | null {
   const slot = SLOTS[peak];
   return {
     id: "peak-slot",
-    title: `${slot.name} is your heaviest window`,
-    body: `${pct(sums[peak], total)}% of today's ${formatUsage(total)} on your focus targets happened here.`,
+    title: `${slot.title} your heaviest window`,
+    body: `${formatUsage(sums[peak])} of the ${formatUsage(total)} you spent on focus targets today.`,
     recommendation: slot.tip,
     icon: peak === 3 ? "moon-outline" : "time-outline",
     tone: "primary",
-    stat: { value: `${pct(sums[peak], total)}%`, label: `of today in ${slot.name.toLowerCase()}` },
-    visual: {
-      kind: "split",
-      parts: SLOTS.map((s, i) => ({ label: s.name.split(" ")[0], value: sums[i] })),
-      highlight: peak,
-    },
+    stat: { value: `${pct(sums[peak], total)}%`, label: `of today in ${slot.when}` },
+    // One slice is not a comparison.
+    visual:
+      sums.filter((v) => v > 0).length > 1
+        ? { kind: "split", parts: SLOTS.map((s, i) => ({ label: s.short, value: sums[i] })), highlight: peak }
+        : undefined,
   };
 }
 
@@ -111,7 +114,6 @@ function consistency(week: FocusDay[]): Insight | null {
       icon: "flag-outline",
       tone: "primary",
       stat: { value: `0/${days.length}`, label: "days focused" },
-      visual,
     };
   }
   return {
@@ -134,16 +136,18 @@ function topApps(targets: AppFocusData[], total: number): Insight | null {
   return {
     id: "top-app",
     title: `${top.appName} is your biggest pull`,
-    body: `${formatUsage(top.usageMs)} today, ${pct(top.usageMs, total)}% of your time on focus targets.`,
+    body:
+      ranked.length > 1
+        ? `${formatUsage(top.usageMs)} today, ${pct(top.usageMs, total)}% of your time on focus targets.`
+        : `The only focus target you used today, for ${formatUsage(top.usageMs)}.`,
     recommendation: "Start a focus session before opening it, or move it off your home screen.",
     icon: "apps-outline",
     tone: "primary",
     stat: { value: formatUsage(top.usageMs), label: "today" },
-    visual: {
-      kind: "split",
-      parts: ranked.slice(0, 4).map((t) => ({ label: t.appName, value: t.usageMs })),
-      highlight: 0,
-    },
+    visual:
+      ranked.length > 1
+        ? { kind: "split", parts: ranked.slice(0, 4).map((t) => ({ label: t.appName, value: t.usageMs })), highlight: 0 }
+        : undefined,
   };
 }
 
@@ -153,11 +157,12 @@ export function generateInsights(
   weeklyFocus: FocusDay[],
 ): Insight[] {
   const total = targets.reduce((a, t) => a + t.usageMs, 0);
+  const enough = total >= MIN_PATTERN_MS;
   const list = [
-    total > 0 ? trend(weeklyUsageMap) : null,
-    total > 0 ? peakSlot(targets, total) : null,
+    enough ? trend(weeklyUsageMap) : null,
+    enough ? peakSlot(targets, total) : null,
     consistency(weeklyFocus),
-    total > 0 ? topApps(targets, total) : null,
+    enough ? topApps(targets, total) : null,
   ].filter((i): i is Insight => i !== null);
 
   if (list.length === 0) {

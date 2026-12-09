@@ -44,11 +44,24 @@ const AI_TONE_COLORS = {
   success: Colors.success,
 } as const;
 
+// A soft tinted panel for the "what to do" line, so advice reads as advice
+// instead of another bold paragraph.
+function Tip({ text, tone }: { text: string; tone: string }) {
+  return (
+    <View style={[styles.tip, { backgroundColor: tone + "1A" }]}>
+      <Ionicons name="bulb-outline" size={16} color={tone} style={styles.tipIcon} />
+      <Text style={styles.tipText}>{text}</Text>
+    </View>
+  );
+}
+
 function GrowthInsightCard({
   insight,
+  count,
   onPress,
 }: {
   insight?: Insight;
+  count: number;
   onPress: () => void;
 }) {
   if (!insight) return null;
@@ -60,33 +73,33 @@ function GrowthInsightCard({
       activeOpacity={0.82}
       onPress={onPress}
     >
-      <View style={[styles.growthInsightAccent, { backgroundColor: tone }]} />
-      <View style={styles.growthInsightContent}>
-        <View style={styles.growthInsightHeader}>
-          <View style={styles.growthInsightLabelRow}>
-            <Ionicons name={insight.icon as any} size={17} color={tone} />
-            <Text style={[styles.growthInsightLabel, { color: tone }]}>
-              GROWTH INSIGHT
-            </Text>
+      <View style={styles.growthInsightHeader}>
+        <View style={styles.growthInsightLabelRow}>
+          <View style={[styles.iconChip, { backgroundColor: tone + "22" }]}>
+            <Ionicons name={insight.icon as any} size={15} color={tone} />
           </View>
-          <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
+          <Text style={[styles.growthInsightLabel, { color: tone }]}>
+            GROWTH INSIGHT
+          </Text>
         </View>
-        <View style={styles.insightStatRow}>
-          {insight.stat && (
-            <Text style={[styles.insightStat, { color: tone }]}>
-              {insight.stat.value}
-            </Text>
-          )}
-          <Text style={styles.insightHeadline}>{insight.title}</Text>
+        <View style={styles.growthInsightLabelRow}>
+          {count > 1 && <Text style={styles.growthInsightCount}>{count} insights</Text>}
+          <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
         </View>
-        <Text style={styles.growthInsightText}>{insight.body}</Text>
-        {insight.visual && (
-          <View style={styles.insightVisualBox}>
-            <InsightVisual visual={insight.visual} color={tone} compact />
-          </View>
-        )}
-        <Text style={styles.growthInsightAction}>See more  →</Text>
       </View>
+      {insight.stat && (
+        <Text style={[styles.insightStat, { color: tone }]}>
+          {insight.stat.value}
+          <Text style={styles.insightStatLabel}>{"  "}{insight.stat.label}</Text>
+        </Text>
+      )}
+      <Text style={styles.insightHeadline}>{insight.title}</Text>
+      <Text style={styles.growthInsightText}>{insight.body}</Text>
+      {insight.visual && (
+        <View style={styles.insightVisualBox}>
+          <InsightVisual visual={insight.visual} color={tone} compact />
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
@@ -125,10 +138,10 @@ function InsightsModal({
         <View style={styles.insightsModal}>
           <View style={styles.modalHeader}>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseButton}>
-              <Ionicons name="arrow-back" size={22} color={Colors.text} />
+              <Ionicons name="close" size={24} color={Colors.text} />
             </TouchableOpacity>
             <Text style={styles.modalTitle}>Insights</Text>
-            <Ionicons name="share-outline" size={20} color={Colors.textSecondary} />
+            <View style={styles.modalCloseButton} />
           </View>
 
           <ScrollView
@@ -144,7 +157,7 @@ function InsightsModal({
                       { color: AI_TONE_COLORS[insights[0].tone] },
                     ]}
                   >
-                    FEATURED ANALYSIS
+                    TOP INSIGHT
                   </Text>
                   <Ionicons
                     name={insights[0].icon as any}
@@ -176,33 +189,30 @@ function InsightsModal({
                     />
                   </View>
                 )}
-                <Text
-                  style={[
-                    styles.featuredRecommendation,
-                    { color: AI_TONE_COLORS[insights[0].tone] },
-                  ]}
-                >
-                  →  {insights[0].recommendation}
-                </Text>
+                <Tip text={insights[0].recommendation} tone={AI_TONE_COLORS[insights[0].tone]} />
               </View>
             )}
 
-            <View style={styles.modalSectionHeader}>
-              <Text style={styles.modalSectionTitle}>WEEKLY FOCUS VOLUME</Text>
-              <Text style={styles.modalSectionMeta}>Last 7 days</Text>
-            </View>
-            <View style={styles.volumeCard}>
-              <Text style={styles.volumeValue}>
-                {formatUsage(weeklyTotal)}
-              </Text>
-              <Text style={styles.volumeCaption}>{weeklySessions} focus sessions</Text>
-              <View style={styles.volumeBars}>
-                <InsightVisual
-                  visual={focusWeekBars(weeklyFocusData)}
-                  color={Colors.primary}
-                />
-              </View>
-            </View>
+            {weeklyTotal > 0 && (
+              <>
+                <View style={styles.modalSectionHeader}>
+                  <Text style={styles.modalSectionTitle}>WEEKLY FOCUS VOLUME</Text>
+                  <Text style={styles.modalSectionMeta}>Last 7 days</Text>
+                </View>
+                <View style={styles.volumeCard}>
+                  <Text style={styles.volumeValue}>{formatUsage(weeklyTotal)}</Text>
+                  <Text style={styles.volumeCaption}>
+                    {weeklySessions} focus {weeklySessions === 1 ? "session" : "sessions"}
+                  </Text>
+                  <View style={styles.volumeBars}>
+                    <InsightVisual
+                      visual={focusWeekBars(weeklyFocusData)}
+                      color={Colors.primary}
+                    />
+                  </View>
+                </View>
+              </>
+            )}
 
             <View style={styles.modalSectionHeader}>
               <Text style={styles.modalSectionTitle}>DISTRACTION PATTERNS</Text>
@@ -225,33 +235,35 @@ function InsightsModal({
                       <Text style={styles.patternName}>{target.appName}</Text>
                       <Text style={styles.patternUsage}>{formatUsage(target.usageMs)} today</Text>
                     </View>
-                    <Text style={styles.patternLevel}>{target.level > 0 ? `L${target.level}` : "—"}</Text>
+                    <Text style={styles.patternLevel}>{target.level > 0 ? `Level ${target.level}` : "—"}</Text>
                   </View>
                 ))
               )}
             </View>
 
-            <View style={styles.modalSectionHeader}>
-              <Text style={styles.modalSectionTitle}>MORE PATTERNS</Text>
-              <Text style={styles.modalSectionMeta}>Try next</Text>
-            </View>
+            {insights.length > 1 && (
+              <View style={styles.modalSectionHeader}>
+                <Text style={styles.modalSectionTitle}>MORE PATTERNS</Text>
+                <Text style={styles.modalSectionMeta}>Try next</Text>
+              </View>
+            )}
             {insights.slice(1).map((insight) => {
               const tone = AI_TONE_COLORS[insight.tone];
               return (
-                <View key={insight.id} style={[styles.pathCard, { borderLeftColor: tone }]}>
-                  <Ionicons name={insight.icon as any} size={20} color={tone} />
-                  <View style={styles.pathContent}>
+                <View key={insight.id} style={styles.pathCard}>
+                  <View style={styles.pathHeader}>
+                    <View style={[styles.iconChip, { backgroundColor: tone + "22" }]}>
+                      <Ionicons name={insight.icon as any} size={15} color={tone} />
+                    </View>
                     <Text style={styles.pathTitle}>{insight.title}</Text>
-                    <Text style={styles.pathBody}>{insight.body}</Text>
-                    {insight.visual && (
-                      <View style={styles.pathVisual}>
-                        <InsightVisual visual={insight.visual} color={tone} />
-                      </View>
-                    )}
-                    <Text style={[styles.pathRecommendation, { color: tone }]}>
-                      →  {insight.recommendation}
-                    </Text>
                   </View>
+                  <Text style={styles.pathBody}>{insight.body}</Text>
+                  {insight.visual && insight.id !== "consistency" && (
+                    <View style={styles.pathVisual}>
+                      <InsightVisual visual={insight.visual} color={tone} />
+                    </View>
+                  )}
+                  <Tip text={insight.recommendation} tone={tone} />
                 </View>
               );
             })}
@@ -561,6 +573,7 @@ export default function Reflect() {
         </View>
 
         <GrowthInsightCard
+          count={aiInsights.length}
           insight={aiInsights[0]}
           onPress={() => setShowInsightsModal(true)}
         />
@@ -623,21 +636,49 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   growthInsightCard: {
-    flexDirection: "row",
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     marginBottom: Spacing.xxl,
-    overflow: "hidden",
+    padding: Spacing.lg,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  growthInsightAccent: {
-    width: 4,
-    backgroundColor: Colors.success,
+  iconChip: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  growthInsightContent: {
+  growthInsightCount: {
+    fontSize: 12,
+    color: Colors.textMuted,
+  },
+  insightStatLabel: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: Colors.textMuted,
+    letterSpacing: 0,
+  },
+  tip: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    marginTop: Spacing.lg,
+  },
+  tipIcon: { marginTop: 2, marginRight: Spacing.sm },
+  tipText: {
     flex: 1,
-    padding: Spacing.lg,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Colors.text,
+  },
+  pathHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
   growthInsightHeader: {
     flexDirection: "row",
@@ -656,36 +697,25 @@ const styles = StyleSheet.create({
     color: Colors.success,
     letterSpacing: 1.5,
   },
-  insightStatRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
   insightStat: {
     fontSize: 30,
     fontWeight: "700",
     letterSpacing: -1,
+    marginBottom: Spacing.xs,
   },
   insightHeadline: {
-    flex: 1,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "700",
     color: Colors.text,
+    marginBottom: Spacing.xs,
   },
   insightVisualBox: {
     marginTop: Spacing.lg,
   },
   growthInsightText: {
     ...Typography.body,
-    color: Colors.text,
-    lineHeight: 24,
-  },
-  growthInsightAction: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.primary,
-    marginTop: Spacing.lg,
+    color: Colors.textSecondary,
+    lineHeight: 22,
   },
   modalBackdrop: {
     flex: 1,
@@ -767,12 +797,6 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.textSecondary,
     lineHeight: 22,
-  },
-  featuredRecommendation: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: Colors.success,
-    marginTop: Spacing.lg,
   },
   modalSectionHeader: {
     flexDirection: "row",
@@ -864,32 +888,20 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   pathCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderLeftWidth: 3,
     padding: Spacing.lg,
     marginBottom: Spacing.md,
   },
-  pathContent: {
-    flex: 1,
-    marginLeft: Spacing.md,
-  },
   pathTitle: {
+    flex: 1,
     fontSize: 15,
     fontWeight: "700",
     color: Colors.text,
-    marginBottom: Spacing.xs,
   },
   pathVisual: {
-    marginTop: Spacing.md,
-  },
-  pathRecommendation: {
-    fontSize: 13,
-    fontWeight: "700",
     marginTop: Spacing.md,
   },
   pathBody: {
