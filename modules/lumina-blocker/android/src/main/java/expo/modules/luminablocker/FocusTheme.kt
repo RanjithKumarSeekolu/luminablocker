@@ -31,6 +31,29 @@ object FocusLook {
         prefs(ctx).edit().putString(STYLE_KEY, if (style in TIMER_STYLES) style else "digits").apply()
     }
 
+    // Simple string options: font, and "1"/"0" switches (title, clock, exit hint).
+    private val DEFAULTS = mapOf(
+        "font" to "sans", "showTitle" to "1", "showClock" to "0", "showExitHint" to "1",
+    )
+    private val FONTS = mapOf(
+        "sans" to "sans-serif", "light" to "sans-serif-light",
+        "serif" to "serif", "mono" to "monospace",
+    )
+
+    fun option(ctx: Context, key: String): String =
+        prefs(ctx).getString("focus_$key", DEFAULTS[key]) ?: DEFAULTS[key]!!
+
+    fun on(ctx: Context, key: String) = option(ctx, key) == "1"
+
+    fun setOption(ctx: Context, key: String, value: String) {
+        if (key !in DEFAULTS) return
+        if (key == "font" && value !in FONTS) return
+        prefs(ctx).edit().putString("focus_$key", value).apply()
+    }
+
+    fun typeface(ctx: Context): android.graphics.Typeface =
+        android.graphics.Typeface.create(FONTS[option(ctx, "font")], android.graphics.Typeface.NORMAL)
+
     // One quote per line, trimmed, capped so a paste can't break the layout.
     fun quotesText(ctx: Context): String = prefs(ctx).getString(QUOTES_KEY, "") ?: ""
 

@@ -231,10 +231,6 @@ class FocusLockActivity : Activity() {
                     Color.parseColor(theme.text)
                 )
 
-                if (timerStyle == "minimal") {
-                    typeface = android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
-                }
-
                 if (timerStyle == "ring") {
                     setPadding(0, 0, 0, 0)
                 } else {
@@ -381,7 +377,28 @@ class FocusLockActivity : Activity() {
         // Assemble UI
         // ─────────────────────────────────────────
 
-        root.addView(title)
+        // Font applies to every text on the screen; Minimal's thin digits win on the default font.
+        val face = FocusLook.typeface(applicationContext)
+        listOf(title, timerView, subtitleView, holdProgressText, exitHint).forEach { it.typeface = face }
+        if (timerStyle == "minimal" && FocusLook.option(applicationContext, "font") == "sans") {
+            timerView.typeface =
+                android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
+        }
+
+        if (FocusLook.on(applicationContext, "showClock")) {
+            root.addView(
+                android.widget.TextClock(this).apply {
+                    format12Hour = "h:mm a"
+                    format24Hour = "HH:mm"
+                    textSize = 16f
+                    gravity = Gravity.CENTER
+                    typeface = face
+                    setTextColor(Color.parseColor(theme.muted))
+                    setPadding(0, 0, 0, dp(16))
+                }
+            )
+        }
+        if (FocusLook.on(applicationContext, "showTitle")) root.addView(title)
 
         when (timerStyle) {
             "ring" -> {
@@ -409,7 +426,8 @@ class FocusLockActivity : Activity() {
 
         root.addView(subtitleView)
 
-        if (LuminaFocusConfig.ALLOW_VOLUME_EXIT) {
+        // Hint off: volume-hold exit still works, it just isn't advertised.
+        if (LuminaFocusConfig.ALLOW_VOLUME_EXIT && FocusLook.on(applicationContext, "showExitHint")) {
             root.addView(holdProgressText)
             root.addView(progressBg)
             root.addView(exitHint)

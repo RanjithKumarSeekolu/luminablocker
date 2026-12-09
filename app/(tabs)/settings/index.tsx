@@ -2,15 +2,18 @@ import { Colors, Layout, Radius, Spacing, Typography } from "@/constants/theme";
 import {
   isMindfulRemindersEnabled,
   isOverlayEnabled,
+  getFocusOption,
   getFocusQuotes,
   getFocusTheme,
   getFocusTimerStyle,
+  type FocusOptionKey,
   type FocusTimerStyle,
   getFocusThemes,
   isCallsAllowed,
   isVolumeExitAllowed,
   setMindfulRemindersEnabled,
   setCallsAllowed,
+  setFocusOption,
   setFocusQuotes,
   setFocusTheme,
   setFocusTimerStyle,
@@ -32,6 +35,26 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
+const readFocusOpts = () =>
+  Object.fromEntries(
+    (["font", "showTitle", "showClock", "showExitHint"] as FocusOptionKey[]).map(
+      (k) => [k, getFocusOption(k)],
+    ),
+  );
+
+const FONTS = [
+  { id: "sans", label: "Sans" },
+  { id: "light", label: "Light" },
+  { id: "serif", label: "Serif" },
+  { id: "mono", label: "Mono" },
+];
+
+const FOCUS_SWITCHES: { key: FocusOptionKey; label: string }[] = [
+  { key: "showTitle", label: "Show “Focus Mode” title" },
+  { key: "showClock", label: "Show clock" },
+  { key: "showExitHint", label: "Show exit hint" },
+];
 
 const TIMER_STYLES: { id: FocusTimerStyle; label: string }[] = [
   { id: "digits", label: "Digits" },
@@ -154,6 +177,9 @@ export default function SettingsScreen() {
     getFocusTimerStyle(),
   );
   const [quotes, setQuotes] = useState(() => getFocusQuotes());
+  const [focusOpts, setFocusOpts] = useState<Record<string, string>>(() =>
+    readFocusOpts(),
+  );
 
   // Re-read native preferences after returning from Privacy Vault or another
   // screen that may have changed the settings.
@@ -166,6 +192,7 @@ export default function SettingsScreen() {
       setThemeId(getFocusTheme());
       setTimerStyle(getFocusTimerStyle());
       setQuotes(getFocusQuotes());
+      setFocusOpts(readFocusOpts());
     }, []),
   );
 
@@ -186,6 +213,11 @@ export default function SettingsScreen() {
   const handleThemePick = (id: string) => {
     setThemeId(id);
     setFocusTheme(id);
+  };
+
+  const handleFocusOption = (key: FocusOptionKey, value: string) => {
+    setFocusOpts((o) => ({ ...o, [key]: value }));
+    setFocusOption(key, value);
   };
 
   const handleTimerStylePick = (s: FocusTimerStyle) => {
@@ -317,6 +349,43 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      <View style={styles.sectionGap} />
+
+      <SectionLabel label="FONT" />
+      <View style={styles.chipRow}>
+        {FONTS.map((f) => (
+          <TouchableOpacity
+            key={f.id}
+            style={[styles.chip, focusOpts.font === f.id && styles.chipSelected]}
+            activeOpacity={0.8}
+            onPress={() => handleFocusOption("font", f.id)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                focusOpts.font === f.id && styles.chipTextSelected,
+              ]}
+            >
+              {f.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.sectionGap} />
+
+      <SectionLabel label="ON THE SCREEN" />
+      <Card>
+        {FOCUS_SWITCHES.map((s) => (
+          <ToggleRow
+            key={s.key}
+            title={s.label}
+            value={focusOpts[s.key] === "1"}
+            onValueChange={(v) => handleFocusOption(s.key, v ? "1" : "0")}
+          />
+        ))}
+      </Card>
 
       <View style={styles.sectionGap} />
 

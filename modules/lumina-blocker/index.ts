@@ -341,6 +341,17 @@ export function setFocusTimerStyle(style: FocusTimerStyle): void {
   LuminaBlocker.setFocusTimerStyle(style);
 }
 
+export type FocusOptionKey = "font" | "showTitle" | "showClock" | "showExitHint";
+
+// Switches are "1"/"0"; font is "sans" | "light" | "serif" | "mono".
+export function getFocusOption(key: FocusOptionKey): string {
+  return LuminaBlocker.getFocusOption(key);
+}
+
+export function setFocusOption(key: FocusOptionKey, value: string): void {
+  LuminaBlocker.setFocusOption(key, value);
+}
+
 // One quote per line. Empty means "use the theme's own line".
 export function getFocusQuotes(): string {
   return LuminaBlocker.getFocusQuotes();
