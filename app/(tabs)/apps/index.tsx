@@ -153,13 +153,20 @@ function getPeakTime(breakdown: AppTarget["usageBreakdown"]): string {
 function getLevelBadge(
   level: number,
 ): { text: string; color: string } | undefined {
-  if (level >= 2) return { text: "High Intensity", color: "#ff8a8a" };
-  if (level === 1) return { text: "Moderate", color: "#c0c1ff" };
+  // Same names as the pause screen (Gentle / Moderate / Focused / Deep). The
+  // level comes from how often and how quickly you open the app, not minutes.
+  if (level >= 4) return { text: "Deep pause", color: "#ff8a8a" };
+  if (level === 3) return { text: "Focused", color: "#ffb38a" };
+  if (level === 2) return { text: "Moderate", color: "#c0c1ff" };
+  if (level === 1) return { text: "Gentle", color: "#a8d5b5" };
   return undefined;
 }
 
 // ─── WEEKLY BAR CHART ─────────────────────────────────────────────────────────
 const CHART_H = 100;
+// Bars are scaled against at least an hour, so 5 minutes on a fresh week does
+// not fill the chart just because it is the only day with data.
+const CHART_MIN_SCALE_MS = 60 * 60 * 1000;
 
 function WeeklyChart({ weeklyData }: { weeklyData: WeeklyUsageDay[] }) {
   const todayIndex = new Date().getDay();
@@ -172,7 +179,7 @@ function WeeklyChart({ weeklyData }: { weeklyData: WeeklyUsageDay[] }) {
     return found ?? { day, usageMs: 0 };
   });
 
-  const maxVal = Math.max(...ordered.map((d) => d.usageMs), 1);
+  const maxVal = Math.max(...ordered.map((d) => d.usageMs), CHART_MIN_SCALE_MS);
   const todayIdx = 6;
   const anims = useRef(ordered.map(() => new Animated.Value(0))).current;
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -623,7 +630,7 @@ function AppCard({
   const todayDayName = WEEK_DAYS[new Date().getDay()];
   const todayFromWeekly = dedupedWeeklyData.find((d) => d.day === todayDayName);
   const todayUsageMs = todayFromWeekly?.usageMs ?? target.usageMs;
-  const weeklyMax = Math.max(...dedupedWeeklyData.map((d) => d.usageMs), 1);
+  const weeklyMax = Math.max(...dedupedWeeklyData.map((d) => d.usageMs), CHART_MIN_SCALE_MS);
   const usagePct = (todayUsageMs / weeklyMax) * 100;
 
   return (
