@@ -61,6 +61,7 @@ const TIMER_STYLES: { id: FocusTimerStyle; label: string }[] = [
   { id: "ring", label: "Ring" },
   { id: "line", label: "Line" },
   { id: "minimal", label: "Minimal" },
+  { id: "clock", label: "Clock" },
 ];
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";

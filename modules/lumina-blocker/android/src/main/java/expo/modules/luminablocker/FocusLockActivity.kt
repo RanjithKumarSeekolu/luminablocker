@@ -104,12 +104,7 @@ class FocusLockActivity : Activity() {
                 val mins = remainingSeconds / 60
                 val secs = remainingSeconds % 60
 
-                timerView.text =
-                    String.format(
-                        "%02d:%02d",
-                        mins,
-                        secs
-                    )
+                timerView.text = formatSeconds(remainingSeconds)
                 updateLookState(remainingMs)
 
                 if (remainingMs <= 0L) {
@@ -221,6 +216,7 @@ class FocusLockActivity : Activity() {
                     when (timerStyle) {
                         "ring" -> 56f
                         "minimal" -> 44f
+                        "clock" -> 22f
                         else -> 72f
                     }
 
@@ -385,7 +381,7 @@ class FocusLockActivity : Activity() {
                 android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
         }
 
-        if (FocusLook.on(applicationContext, "showClock")) {
+        if (timerStyle != "clock" && FocusLook.on(applicationContext, "showClock")) {
             root.addView(
                 android.widget.TextClock(this).apply {
                     format12Hour = "h:mm a"
@@ -413,6 +409,25 @@ class FocusLockActivity : Activity() {
                 box.addView(timerProgress, matchAll)
                 box.addView(timerView, android.widget.FrameLayout.LayoutParams(matchAll))
                 root.addView(box)
+            }
+            "clock" -> {
+                // Time of day is the hero; the countdown is the small line beneath it.
+                fun clockText(fmt: String, size: Float, color: String) =
+                    android.widget.TextClock(this).apply {
+                        format12Hour = fmt
+                        format24Hour = fmt // always 12-hour am/pm
+                        textSize = size
+                        gravity = Gravity.CENTER
+                        typeface = face
+                        setTextColor(Color.parseColor(color))
+                    }
+                root.addView(clockText("EEE, d MMM", 16f, theme.muted).apply { setPadding(0, dp(16), 0, 0) })
+                root.addView(clockText("h:mm a", 64f, theme.text))
+                root.addView(timerView)
+                timerProgress = TimerProgressView(this, "line", theme.accent, theme.track).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(220), dp(4)).apply { bottomMargin = dp(12) }
+                }
+                root.addView(timerProgress)
             }
             "line" -> {
                 root.addView(timerView)
@@ -825,11 +840,11 @@ class FocusLockActivity : Activity() {
         val secs =
             totalSeconds % 60
 
-        return String.format(
-            "%02d:%02d",
-            mins,
-            secs
-        )
+        // Next to a time of day, "21:35" reads as a clock, so spell the countdown out.
+        if (FocusLook.timerStyle(applicationContext) == "clock") {
+            return if (mins >= 60) "${mins / 60}h ${mins % 60}m left" else "${mins}m ${secs}s left"
+        }
+        return String.format("%02d:%02d", mins, secs)
     }
 
     private fun dp(

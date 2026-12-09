@@ -19,7 +19,7 @@ data class FocusTheme(
 
 // Look settings that apply to every theme: timer style and the user's quotes.
 object FocusLook {
-    val TIMER_STYLES = listOf("digits", "ring", "line", "minimal")
+    val TIMER_STYLES = listOf("digits", "ring", "line", "minimal", "clock")
     private const val STYLE_KEY = "focusTimerStyle"
     private const val QUOTES_KEY = "focusQuotes"
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("LuminaPrefs", Context.MODE_PRIVATE)

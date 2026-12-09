@@ -331,7 +331,7 @@ export function getFocusThemes(): FocusThemeInfo[] {
   return LuminaBlocker.getFocusThemes();
 }
 
-export type FocusTimerStyle = "digits" | "ring" | "line" | "minimal";
+export type FocusTimerStyle = "digits" | "ring" | "line" | "minimal" | "clock";
 
 export function getFocusTimerStyle(): FocusTimerStyle {
   return LuminaBlocker.getFocusTimerStyle();
